@@ -1,6 +1,7 @@
 package me.remag501.reputation.manager;
 
 import org.bukkit.*;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
@@ -20,6 +21,7 @@ public class ReputationManager {
     private String msgLoss;
     private Sound soundGain;
     private Sound soundLoss;
+    private boolean dirty = false;
 
 
     public ReputationManager(DealerManager dealerManager, PermissionManager permissionManager, FileConfiguration reputationData, FileConfiguration mainConfig) {
@@ -136,9 +138,13 @@ public class ReputationManager {
                 UUID uuid = UUID.fromString(uuidString);
                 Map<String, Integer> repMap = new HashMap<>();
 
-                for (String npc : npcList) {
-                    int value = reputationData.getInt("reputation." + uuidString + "." + npc, 0);
-                    repMap.put(npc, value);
+                // Load every stored dealer, not only the ones in config.yml: saveReputation() rewrites the
+                // whole section, so skipping a dealer here would delete its data on the next change.
+                ConfigurationSection playerSection = reputationData.getConfigurationSection("reputation." + uuidString);
+                if (playerSection != null) {
+                    for (String npc : playerSection.getKeys(false)) {
+                        repMap.put(npc, playerSection.getInt(npc, 0));
+                    }
                 }
                 playersReputation.put(uuid, repMap);
             } catch (IllegalArgumentException e) {
@@ -147,7 +153,12 @@ public class ReputationManager {
         }
     }
 
+    /**
+     * Copies the in-memory reputation into the reputation.yml configuration and marks it dirty.
+     * Writing it to disk is the plugin's job (periodic autosave + on disable).
+     */
     public void saveReputation() {
+        dirty = true;
         reputationData.set("reputation", null);
 
         for (Map.Entry<UUID, Map<String, Integer>> playerEntry : playersReputation.entrySet()) {
@@ -156,6 +167,13 @@ public class ReputationManager {
                 reputationData.set("reputation." + uuidString + "." + npcEntry.getKey(), npcEntry.getValue());
             }
         }
+    }
+
+    /** Returns whether reputation changed since the last call, and clears the flag. */
+    public boolean consumeDirty() {
+        boolean wasDirty = dirty;
+        dirty = false;
+        return wasDirty;
     }
 
     public double getBuyRate() {

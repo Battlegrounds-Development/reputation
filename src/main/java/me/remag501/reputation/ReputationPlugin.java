@@ -15,14 +15,26 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
 
 public class ReputationPlugin extends JavaPlugin {
+
+    /** How often changed reputation is written to reputation.yml (1 minute). */
+    private static final long AUTOSAVE_TICKS = 20L * 60;
 
     private ReputationManager reputationManager;
     private File reputationFile;
     private FileConfiguration reputationConfig;
     private DealerManager dealerManager;
     private PermissionManager permissionManager;
+    // Orders snapshots so an older autosave can never overwrite a newer save
+    private final AtomicLong snapshotCounter = new AtomicLong();
+    private long writtenSnapshot = 0;
 
     @Override
     public void onEnable() {
@@ -47,6 +59,9 @@ public class ReputationPlugin extends JavaPlugin {
         getCommand("reputation").setExecutor(reputationCommand);
         commandService.registerSubcommand("reputation", reputationCommand);
 
+        // Write changes to disk periodically, off the main thread
+        getServer().getScheduler().runTaskTimer(this, this::autosave, AUTOSAVE_TICKS, AUTOSAVE_TICKS);
+
         // Setup placeholders
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new ReputationPlaceholder(reputationManager).register();
@@ -59,7 +74,10 @@ public class ReputationPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        saveReputationFile();
+        // Final save is synchronous so nothing is lost on shutdown. Skip if onEnable failed before loading.
+        if (reputationManager != null && reputationConfig != null) {
+            saveReputationFile();
+        }
     }
 
     ///  --- Helper Functions --- ///
@@ -78,7 +96,7 @@ public class ReputationPlugin extends JavaPlugin {
             try {
                 reputationFile.createNewFile();
             } catch (IOException e) {
-                e.printStackTrace();
+                getLogger().log(Level.SEVERE, "Could not create reputation.yml", e);
             }
         }
 
@@ -89,11 +107,33 @@ public class ReputationPlugin extends JavaPlugin {
         return reputationConfig;
     }
 
+    /** Serializes on the main thread (Bukkit configs aren't thread-safe), writes the file asynchronously. */
+    private void autosave() {
+        if (!reputationManager.consumeDirty()) return;
+        String data = reputationConfig.saveToString();
+        long snapshot = snapshotCounter.incrementAndGet();
+        getServer().getScheduler().runTaskAsynchronously(this, () -> writeReputationFile(data, snapshot));
+    }
+
+    /** Writes reputation.yml now, on the calling thread. */
     public void saveReputationFile() {
+        writeReputationFile(reputationConfig.saveToString(), snapshotCounter.incrementAndGet());
+    }
+
+    /**
+     * Writes to a temp file and moves it into place, so a crash mid-write can't leave a truncated
+     * reputation.yml. Synchronized so an autosave and the shutdown save never interleave.
+     */
+    private synchronized void writeReputationFile(String data, long snapshot) {
+        if (snapshot <= writtenSnapshot) return; // a newer snapshot is already on disk
+        writtenSnapshot = snapshot;
+        Path target = reputationFile.toPath();
+        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
         try {
-            reputationConfig.save(reputationFile);
+            Files.writeString(temp, data, StandardCharsets.UTF_8);
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            e.printStackTrace();
+            getLogger().log(Level.SEVERE, "Could not save reputation.yml", e);
         }
     }
 
