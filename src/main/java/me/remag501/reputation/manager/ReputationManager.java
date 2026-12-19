@@ -50,20 +50,41 @@ public class ReputationManager {
         this.msgGain = mainConfig.getString("messages.reputation-gain", "&aYou gained &e%amount% rep with &b%dealer%!");
         this.msgLoss = mainConfig.getString("messages.reputation-loss", "&cYou lost &e%amount% rep with &b%dealer%!");
 
-        this.soundGain = getSoundFromConfig("sounds.gain", "entity.player.levelup", mainConfig);
-        this.soundLoss = getSoundFromConfig("sounds.loss", "entity.villager.no", mainConfig);
+        this.soundGain = getSoundFromConfig("sounds.gain", Sound.ENTITY_PLAYER_LEVELUP, mainConfig);
+        this.soundLoss = getSoundFromConfig("sounds.loss", Sound.ENTITY_VILLAGER_NO, mainConfig);
     }
 
-    private Sound getSoundFromConfig(String path, String defaultValue, FileConfiguration mainConfig) {
-        String name = mainConfig.getString(path, defaultValue).toLowerCase().replace("_", ".");
-        NamespacedKey key = NamespacedKey.fromString(name);
+    private Sound getSoundFromConfig(String path, Sound fallback, FileConfiguration mainConfig) {
+        String name = mainConfig.getString(path);
+        if (name == null || name.isBlank()) return fallback;
 
-        Sound sound = Registry.SOUNDS.get(key);
+        Sound sound = findSound(name.trim());
         if (sound == null) {
-            // Fallback or log warning
-            return Sound.ENTITY_PLAYER_LEVELUP;
+            Bukkit.getLogger().warning("[BGSReputation] Unknown sound '" + name + "' at " + path + ", using default.");
+            return fallback;
         }
         return sound;
+    }
+
+    /**
+     * Resolves a sound by registry key ("entity.player.levelup", "minecraft:block.note_block.pling")
+     * or by its constant-style name ("ENTITY_PLAYER_LEVELUP", "BLOCK_NOTE_BLOCK_PLING").
+     */
+    static Sound findSound(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        NamespacedKey key = NamespacedKey.fromString(lower);
+        if (key != null) {
+            Sound sound = Registry.SOUNDS.get(key);
+            if (sound != null) return sound;
+        }
+        // Constant-style names can't be turned back into keys by replacing '_' (note_block has one),
+        // so compare against every key with its dots replaced instead.
+        String constant = lower.replace('.', '_');
+        return Registry.SOUNDS.keyStream()
+                .filter(soundKey -> soundKey.getKey().replace('.', '_').equals(constant))
+                .findFirst()
+                .map(Registry.SOUNDS::get)
+                .orElse(null);
     }
 
     private void sendFeedback(Player player, int amount, String dealer, boolean isGain) {
