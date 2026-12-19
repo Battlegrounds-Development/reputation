@@ -1,6 +1,6 @@
 package me.remag501.reputation.listener;
 
-import me.remag501.bgscore.api.event.EventService;
+import me.remag501.core.api.event.EventService;
 import me.remag501.reputation.manager.PermissionManager;
 import me.remag501.reputation.manager.ReputationManager;
 import org.bukkit.entity.Player;
