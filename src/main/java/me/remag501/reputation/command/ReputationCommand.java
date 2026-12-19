@@ -29,7 +29,7 @@ public class ReputationCommand implements CommandExecutor {
         }
 
         if (args.length == 0) {
-            sender.sendMessage("§cUsage: /reputation <add|remove|set|view|tradebuy|tradesell> ...");
+            sender.sendMessage("§cUsage: /reputation <add|remove|set|view|reload|tradebuy|tradesell> ...");
             return true;
         }
 
@@ -44,7 +44,7 @@ public class ReputationCommand implements CommandExecutor {
             case "tradebuy":   return handleTradeBuy(sender, args);
             case "tradesell":  return handleTradeSell(sender, args);
             default:
-                sender.sendMessage("§cUnknown subcommand. Use add, remove, set, view, tradebuy, or tradesell.");
+                sender.sendMessage("§cUnknown subcommand. Use add, remove, set, view, reload, tradebuy, or tradesell.");
                 return true;
         }
     }
@@ -54,7 +54,7 @@ public class ReputationCommand implements CommandExecutor {
 
     private boolean handleReload(CommandSender sender, String[] args) {
         plugin.reload();
-        sender.sendMessage("Config has been reloaded");
+        sender.sendMessage("§aConfig has been reloaded.");
         return true;
     }
 
@@ -77,13 +77,10 @@ public class ReputationCommand implements CommandExecutor {
             return true;
         }
 
-        try {
-            int amount = Integer.parseInt(args[3]);
-            reputationManager.addReputation(target, npc, amount);
-            sender.sendMessage("§aAdded " + amount + " reputation with " + npc + " to " + target.getName() + ".");
-        } catch (NumberFormatException e) {
-            sender.sendMessage("§cAmount must be a number.");
-        }
+        Integer amount = parseAmount(sender, args[3]);
+        if (amount == null) return true;
+        reputationManager.addReputation(target, npc, amount);
+        sender.sendMessage("§aAdded " + amount + " reputation with " + npc + " to " + target.getName() + ".");
         return true;
     }
 
@@ -106,13 +103,10 @@ public class ReputationCommand implements CommandExecutor {
             return true;
         }
 
-        try {
-            int amount = Integer.parseInt(args[3]);
-            reputationManager.removeReputation(target, npc, amount);
-            sender.sendMessage("§aRemoved " + amount + " reputation with " + npc + " from " + target.getName() + ".");
-        } catch (NumberFormatException e) {
-            sender.sendMessage("§cAmount must be a number.");
-        }
+        Integer amount = parseAmount(sender, args[3]);
+        if (amount == null) return true;
+        reputationManager.removeReputation(target, npc, amount);
+        sender.sendMessage("§aRemoved " + amount + " reputation with " + npc + " from " + target.getName() + ".");
         return true;
     }
 
@@ -135,13 +129,10 @@ public class ReputationCommand implements CommandExecutor {
             return true;
         }
 
-        try {
-            int amount = Integer.parseInt(args[3]);
-            reputationManager.setReputation(target, npc, amount);
-            sender.sendMessage("§aSet " + target.getName() + "'s reputation with " + npc + " to " + amount + ".");
-        } catch (NumberFormatException e) {
-            sender.sendMessage("§cAmount must be a number.");
-        }
+        Integer amount = parseAmount(sender, args[3]);
+        if (amount == null) return true;
+        reputationManager.setReputation(target, npc, amount);
+        sender.sendMessage("§aSet " + target.getName() + "'s reputation with " + npc + " to " + amount + ".");
         return true;
     }
 
@@ -188,18 +179,15 @@ public class ReputationCommand implements CommandExecutor {
             return true;
         }
 
-        try {
-            double currencyAmount = Double.parseDouble(args[3]);
-            double buyRate = reputationManager.getBuyRate();
-            int repPoints = (int) Math.floor(currencyAmount * buyRate);
+        Double currencyAmount = parseCurrency(sender, args[3]);
+        if (currencyAmount == null) return true;
+        double buyRate = reputationManager.getBuyRate();
+        int repPoints = (int) Math.floor(currencyAmount * buyRate);
 
-            reputationManager.addReputation(target, npc, repPoints);
+        reputationManager.addReputation(target, npc, repPoints);
 
-            sender.sendMessage("§aConverted " + currencyAmount + " currency into " + repPoints
-                    + " reputation with " + npc + " for " + target.getName() + ".");
-        } catch (NumberFormatException e) {
-            sender.sendMessage("§cAmount must be a number.");
-        }
+        sender.sendMessage("§aConverted " + currencyAmount + " currency into " + repPoints
+                + " reputation with " + npc + " for " + target.getName() + ".");
         return true;
     }
 
@@ -222,19 +210,47 @@ public class ReputationCommand implements CommandExecutor {
             return true;
         }
 
-        try {
-            double currencyAmount = Double.parseDouble(args[3]);
-            double sellRate = reputationManager.getSellRate();
-            int repPoints = (int) Math.floor(currencyAmount * sellRate);
+        Double currencyAmount = parseCurrency(sender, args[3]);
+        if (currencyAmount == null) return true;
+        double sellRate = reputationManager.getSellRate();
+        int repPoints = (int) Math.floor(currencyAmount * sellRate);
 
-            reputationManager.addReputation(target, npc, repPoints);
+        reputationManager.addReputation(target, npc, repPoints);
 
-            sender.sendMessage("§aConverted " + currencyAmount + " currency into " + repPoints
-                    + " reputation with " + npc + " for " + target.getName() + ".");
-        } catch (NumberFormatException e) {
-            sender.sendMessage("§cAmount must be a number.");
-        }
+        sender.sendMessage("§aConverted " + currencyAmount + " currency into " + repPoints
+                + " reputation with " + npc + " for " + target.getName() + ".");
         return true;
     }
 
+    // ---------------- Argument parsing ----------------
+
+    /** A whole, non-negative reputation amount, or null after telling the sender what's wrong. */
+    private static Integer parseAmount(CommandSender sender, String arg) {
+        try {
+            int amount = Integer.parseInt(arg);
+            if (amount < 0) {
+                sender.sendMessage("§cAmount can't be negative.");
+                return null;
+            }
+            return amount;
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§cAmount must be a whole number.");
+            return null;
+        }
+    }
+
+    /** A finite, non-negative currency amount, or null after telling the sender what's wrong. */
+    private static Double parseCurrency(CommandSender sender, String arg) {
+        try {
+            double amount = Double.parseDouble(arg);
+            if (!Double.isFinite(amount) || amount < 0) {
+                sender.sendMessage("§cAmount must be a non-negative number.");
+                return null;
+            }
+            return amount;
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§cAmount must be a number.");
+            return null;
+        }
+    }
 }

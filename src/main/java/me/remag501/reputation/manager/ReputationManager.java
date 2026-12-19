@@ -90,7 +90,8 @@ public class ReputationManager {
     public void addReputation(Player player, String npc, int amount) {
         if (!isValidNpc(npc)) return;
         Map<String, Integer> repMap = getPlayerMap(player.getUniqueId());
-        int newRep = repMap.getOrDefault(npc, 0) + amount;
+        // Saturate instead of overflowing into a negative value
+        int newRep = (int) Math.min(Integer.MAX_VALUE, (long) repMap.getOrDefault(npc, 0) + amount);
         repMap.put(npc, newRep);
         saveReputation();
         permissionManager.applyPermissions(player, npc, newRep); // Apply permissions
