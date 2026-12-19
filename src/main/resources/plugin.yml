@@ -10,3 +10,8 @@ commands:
     description: Manage player reputation
     usage: /<command> <add|remove|set|view>
     permission: reputation.use
+
+permissions:
+  reputation.use:
+    description: Use /reputation and /bgs reputation (add, remove, set, view, reload, trades).
+    default: op

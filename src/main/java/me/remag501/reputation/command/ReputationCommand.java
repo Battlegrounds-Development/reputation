@@ -10,6 +10,9 @@ import org.bukkit.entity.Player;
 
 public class ReputationCommand implements CommandExecutor {
 
+    /** Same permission as the /reputation command in plugin.yml; checked here because /bgs reputation bypasses it. */
+    static final String PERMISSION = "reputation.use";
+
     private final ReputationManager reputationManager;
     private final ReputationPlugin plugin;
 
@@ -20,6 +23,11 @@ public class ReputationCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission(PERMISSION)) {
+            sender.sendMessage("§cYou don't have permission to do that.");
+            return true;
+        }
+
         if (args.length == 0) {
             sender.sendMessage("§cUsage: /reputation <add|remove|set|view|tradebuy|tradesell> ...");
             return true;
