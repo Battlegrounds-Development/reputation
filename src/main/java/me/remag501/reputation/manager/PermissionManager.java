@@ -32,9 +32,14 @@ public class PermissionManager {
             Map<String, Integer> permMap = new HashMap<>();
 
             for (Map<?, ?> entry : permList) {
-                String permission = (String) entry.get("permission");
-                int min = (int) entry.get("min");
-                permMap.put(permission, min);
+                // A typo here used to throw (ClassCastException/NPE) and abort the whole plugin enable
+                if (!(entry.get("permission") instanceof String permission) || permission.isBlank()
+                        || !(entry.get("min") instanceof Number min)) {
+                    plugin.getLogger().warning("Skipping invalid entry under permissions." + dealer + ": " + entry
+                            + " (expected 'permission: <node>' and 'min: <number>')");
+                    continue;
+                }
+                permMap.put(permission, min.intValue());
             }
 
             dealerPermissions.put(dealer.toLowerCase(), permMap);
