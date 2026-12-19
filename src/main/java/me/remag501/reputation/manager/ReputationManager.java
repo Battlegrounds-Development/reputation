@@ -1,6 +1,7 @@
 package me.remag501.reputation.manager;
 
 import org.bukkit.*;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
@@ -136,9 +137,13 @@ public class ReputationManager {
                 UUID uuid = UUID.fromString(uuidString);
                 Map<String, Integer> repMap = new HashMap<>();
 
-                for (String npc : npcList) {
-                    int value = reputationData.getInt("reputation." + uuidString + "." + npc, 0);
-                    repMap.put(npc, value);
+                // Load every stored dealer, not only the ones in config.yml: saveReputation() rewrites the
+                // whole section, so skipping a dealer here would delete its data on the next change.
+                ConfigurationSection playerSection = reputationData.getConfigurationSection("reputation." + uuidString);
+                if (playerSection != null) {
+                    for (String npc : playerSection.getKeys(false)) {
+                        repMap.put(npc, playerSection.getInt(npc, 0));
+                    }
                 }
                 playersReputation.put(uuid, repMap);
             } catch (IllegalArgumentException e) {
