@@ -11,6 +11,8 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReputationManagerTest {
 
@@ -62,5 +64,17 @@ class ReputationManagerTest {
                 new PermissionManager(MockBukkit.createMockPlugin(), config), data, config);
 
         assertEquals(40, reloaded.getReputation(player, "jake"));
+    }
+
+    @Test
+    void changesMarkDataDirtyOnce() {
+        Player player = server.addPlayer();
+        ReputationManager manager = manager();
+        assertFalse(manager.consumeDirty());
+
+        manager.setReputation(player, "brick", 2);
+
+        assertTrue(manager.consumeDirty());
+        assertFalse(manager.consumeDirty());
     }
 }

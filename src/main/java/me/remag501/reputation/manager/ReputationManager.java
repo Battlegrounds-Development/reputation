@@ -21,6 +21,7 @@ public class ReputationManager {
     private String msgLoss;
     private Sound soundGain;
     private Sound soundLoss;
+    private boolean dirty = false;
 
 
     public ReputationManager(DealerManager dealerManager, PermissionManager permissionManager, FileConfiguration reputationData, FileConfiguration mainConfig) {
@@ -152,7 +153,12 @@ public class ReputationManager {
         }
     }
 
+    /**
+     * Copies the in-memory reputation into the reputation.yml configuration and marks it dirty.
+     * Writing it to disk is the plugin's job (periodic autosave + on disable).
+     */
     public void saveReputation() {
+        dirty = true;
         reputationData.set("reputation", null);
 
         for (Map.Entry<UUID, Map<String, Integer>> playerEntry : playersReputation.entrySet()) {
@@ -161,6 +167,13 @@ public class ReputationManager {
                 reputationData.set("reputation." + uuidString + "." + npcEntry.getKey(), npcEntry.getValue());
             }
         }
+    }
+
+    /** Returns whether reputation changed since the last call, and clears the flag. */
+    public boolean consumeDirty() {
+        boolean wasDirty = dirty;
+        dirty = false;
+        return wasDirty;
     }
 
     public double getBuyRate() {
