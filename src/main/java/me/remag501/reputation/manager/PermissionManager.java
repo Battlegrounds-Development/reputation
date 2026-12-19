@@ -91,6 +91,15 @@ public class PermissionManager {
     }
 
     /**
+     * Re-applies every dealer permission for the given online players from scratch (used after a reload),
+     * so permissions removed from config.yml or with a raised threshold are revoked too.
+     */
+    public void refreshPermissions(Player player, Map<String, Integer> playerRepMap) {
+        removeAttachment(player);
+        applyAllPermissions(player, playerRepMap);
+    }
+
+    /**
      * Cleanup attachment when player leaves.
      */
     public void removeAttachment(Player player) {

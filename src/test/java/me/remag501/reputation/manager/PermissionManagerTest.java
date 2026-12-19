@@ -49,4 +49,38 @@ class PermissionManagerTest {
         assertTrue(player.hasPermission("trader.buy.potion"));
         assertFalse(player.hasPermission("trader.sell.armor"));
     }
+
+    @Test
+    void reloadRevokesPermissionsThatNoLongerQualify() {
+        PermissionManager permissions = new PermissionManager(MockBukkit.createMockPlugin(), config);
+        DealerManager dealers = new DealerManager(config);
+        ReputationManager reputation = new ReputationManager(dealers, permissions, data, config);
+        PlayerMock player = server.addPlayer();
+        reputation.setReputation(player, "amy", 10);
+        assertTrue(player.hasPermission("trader.buy.sword"));
+
+        // Admin raises the threshold and reloads
+        config.set("permissions.amy", List.of(Map.of("permission", "trader.buy.sword", "min", 50)));
+        dealers.reload(config);
+        permissions.reload(config);
+        reputation.reload(config);
+
+        assertFalse(player.hasPermission("trader.buy.sword"));
+    }
+
+    @Test
+    void reloadRevokesPermissionsRemovedFromConfig() {
+        PermissionManager permissions = new PermissionManager(MockBukkit.createMockPlugin(), config);
+        DealerManager dealers = new DealerManager(config);
+        ReputationManager reputation = new ReputationManager(dealers, permissions, data, config);
+        PlayerMock player = server.addPlayer();
+        reputation.setReputation(player, "amy", 10);
+
+        config.set("permissions", null);
+        dealers.reload(config);
+        permissions.reload(config);
+        reputation.reload(config);
+
+        assertFalse(player.hasPermission("trader.buy.sword"));
+    }
 }
