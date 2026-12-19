@@ -33,6 +33,11 @@ public class ReputationManager {
         npcList = dealerManager.getDealers();
         loadConfig(mainConfig);
         loadReputation();
+
+        // Bring online players' permissions in line with the (re)loaded thresholds
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            permissionManager.refreshPermissions(player, getReputationMap(player));
+        }
     }
 
     public Map<String, Integer> getReputationMap(Player player) {
