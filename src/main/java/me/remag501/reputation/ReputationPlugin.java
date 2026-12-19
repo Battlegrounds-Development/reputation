@@ -1,8 +1,8 @@
 package me.remag501.reputation;
 
-import me.remag501.bgscore.api.BGSApi;
-import me.remag501.bgscore.api.command.CommandService;
-import me.remag501.bgscore.api.event.EventService;
+import me.remag501.core.api.BGSApi;
+import me.remag501.core.api.command.CommandService;
+import me.remag501.core.api.event.EventService;
 import me.remag501.reputation.command.ReputationCommand;
 import me.remag501.reputation.listener.PlayerListener;
 import me.remag501.reputation.manager.ReputationManager;
