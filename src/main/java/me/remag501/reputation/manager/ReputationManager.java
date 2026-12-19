@@ -137,7 +137,8 @@ public class ReputationManager {
 
     public int getReputation(Player player, String npc) {
         if (!isValidNpc(npc)) return 0;
-        return getPlayerMap(player.getUniqueId()).getOrDefault(npc, 0);
+        // Read-only: placeholders call this for every player, it must not create entries
+        return playersReputation.getOrDefault(player.getUniqueId(), Map.of()).getOrDefault(npc, 0);
     }
 
     public boolean isValidDealer(String dealer) {
