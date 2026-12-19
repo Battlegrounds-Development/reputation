@@ -1,5 +1,5 @@
-name: ${project.name}
-version: '${project.version}'
+name: BGSReputation
+version: '${version}'
 
 main: me.remag501.reputation.ReputationPlugin
 api-version: '1.21'
