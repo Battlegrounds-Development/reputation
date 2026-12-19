@@ -22,5 +22,5 @@ dependencies {
     // Provided at runtime by the BGSCore plugin (plugin.yml depend: BGSCore).
     compileOnly "me.remag501:core-api:1.0.0"
     // Provided at runtime by the PlaceholderAPI plugin (plugin.yml depend: PlaceholderAPI).
-    compileOnly "me.clip:placeholderapi:2.12.2"
+    compileOnly "me.clip:placeholderapi:2.12.3"
 }
