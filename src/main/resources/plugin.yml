@@ -3,6 +3,7 @@ version: '${version}'
 
 main: me.remag501.reputation.ReputationPlugin
 api-version: '1.21'
+website: https://github.com/Battlegrounds-Development/reputation
 depend: [BGSCore, PlaceholderAPI]
 
 commands:
